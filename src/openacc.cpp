@@ -15,6 +15,7 @@ vector<float> convolucaoOpenACC(
     int altura,
     const vector<float> &kernel,
     int tamanhoKernel) {
+    // O laço de pixels é paralelizado pela diretiva OpenACC abaixo.
     vector<float> resultado(largura * altura, 0.0f);
     int raio = tamanhoKernel / 2;
 	
@@ -48,6 +49,7 @@ vector<vector<float>> aplicarLoGMultiescala(
     int largura,
     int altura,
     const vector<float> &sigmas) {
+    // Calcula a resposta LoG em cada escala da lista.
     vector<vector<float>> respostas;
     vector<float> kernelLaplaciano = gerarKernelLaplaciano();
 

@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// Cria o kernel Laplaciano usado na etapa de detecção de bordas.
 // Kernel discreto do Laplaciano em quatro vizinhos, usado para realçar
 // variações locais de intensidade após a suavização Gaussiana.
 inline vector<float> gerarKernelLaplaciano() {
@@ -13,6 +14,7 @@ inline vector<float> gerarKernelLaplaciano() {
         0.0f, 1.0f, 0.0f};
 }
 
+// Gera e normaliza os pesos da suavização Gaussiana.
 // Cria o kernel Gaussiano amostrando exp(-(x² + y²)/(2 sigma²))
 // em uma grade quadrada e divide cada peso pela soma total.
 inline vector<float> gerarKernelGaussiano(float sigma, int tamanhoKernel) {

@@ -1,0 +1,24 @@
+# Executáveis gerados pela compilação
+/log-sequencial
+/log-mpi
+/log-openacc
+/log-paralelob
+
+# Arquivos intermediários e temporários
+*.o
+*.obj
+*.out
+*.tmp
+*.swp
+*.swo
+*~
+
+# Configurações locais de IDEs e editores
+.vscode/
+.idea/
+.vs/
+*.code-workspace
+
+# Resultados gerados durante a execução
+/data/*_resultado.pgm
+*.log

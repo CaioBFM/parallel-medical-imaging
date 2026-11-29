@@ -11,6 +11,7 @@ struct Candidato {
 };
 
 
+// Compara o pixel com seus vizinhos espaciais e nas escalas próximas.
 // Retorna verdadeiro se a amostra for estritamente maior que as amostras
 // vizinhas nas posições próximas e nas escalas adjacentes (vizinhança 3D).
 inline bool ehMaximoLocal(
@@ -49,6 +50,7 @@ inline bool ehMaximoLocal(
     return true;
 }
 
+// Seleciona máximos locais cuja resposta ultrapassa o limiar.
 // Filtra respostas acima do limiar e registra as que são máximos locais,
 // associando cada posição ao sigma correspondente.
 inline vector<Candidato> detectarCandidatos(

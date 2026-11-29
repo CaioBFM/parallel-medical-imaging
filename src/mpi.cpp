@@ -17,7 +17,7 @@ vector<float> convolucaoMPI(
     int nprocessos,
     const vector<float> &kernel,
     int tamanhoKernel) {
-    
+    // Divide as linhas entre processos e calcula apenas a faixa local.
     int linhasBase = altura / nprocessos;
     int resto = altura % nprocessos;
 
@@ -80,6 +80,7 @@ vector<vector<float>> aplicarLoGMultiescala(
     int rank,
     int nprocessos,
     const vector<float> &sigmas) {
+    // Executa as duas convoluções para cada sigma, com comunicação MPI.
     vector<vector<float>> respostas;
     vector<float> kernelLaplaciano = gerarKernelLaplaciano();
 
@@ -100,6 +101,7 @@ vector<vector<float>> aplicarLoGMultiescala(
 }
 
 int main(int argc, char *argv[]) {
+    // Inicializa MPI; o processo 0 cria a imagem e reúne os resultados.
     MPI_Init(&argc, &argv);
 
     int rank;

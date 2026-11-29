@@ -19,6 +19,7 @@ vector<float> convolucao(
     int altura,
     const vector<float> &kernel,
     int tamanhoKernel) {
+    // Calcula cada pixel usando a janela do kernel; nas bordas, repete o limite.
     vector<float> resultado(largura * altura, 0.0f);
     int raio = tamanhoKernel / 2;
 
@@ -49,6 +50,7 @@ vector<vector<float>> aplicarLoGMultiescala(
     int largura,
     int altura,
     const vector<float> &sigmas) {
+    // Para cada escala, suaviza a imagem e calcula a resposta LoG normalizada.
     vector<vector<float>> respostas;
     vector<float> kernelLaplaciano = gerarKernelLaplaciano();
 

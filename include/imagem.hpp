@@ -7,6 +7,7 @@
 
 using namespace std;
 
+// Preenche uma imagem com um círculo de intensidade definida.
 inline void desenharCirculo(vector<float> &imagem,
                             int largura,
                             int altura,
@@ -26,6 +27,7 @@ inline void desenharCirculo(vector<float> &imagem,
     }
 }
 
+// Grava a imagem no formato PGM em texto (P2).
 inline void salvarImagem(const vector<float> &imagem,
                          int largura,
                          int altura,
