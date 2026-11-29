@@ -80,6 +80,7 @@ int main() {
     vector<float> sigmas = {1, 2, 3, 4, 5, 7, 9};
 
     auto tempoInicio = chrono::steady_clock::now();
+    
     vector<vector<float>> respostas = aplicarLoGMultiescala(imagem, largura, altura, sigmas);
 
     vector<Candidato> candidatos = detectarCandidatos(respostas, sigmas, largura, altura, 80.0f);

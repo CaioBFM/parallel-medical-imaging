@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <chrono>
 #include "../include/imagem.hpp"
 #include "../include/kernel.hpp"
 #include "../include/deteccao.hpp"
@@ -80,13 +81,17 @@ int main() {
 
     vector<float> sigmas = {1, 2, 3, 4, 5, 7, 9};
 
-    vector<vector<float>> respostas =
-        aplicarLoGMultiescala(imagem, largura, altura, sigmas);
+    auto tempoInicio = chrono::steady_clock::now();
 
-    vector<Candidato> candidatos =
-        detectarCandidatos(respostas, sigmas, largura, altura, 80.0f);
+    vector<vector<float>> respostas = aplicarLoGMultiescala(imagem, largura, altura, sigmas);
+
+    vector<Candidato> candidatos = detectarCandidatos(respostas, sigmas, largura, altura, 80.0f);
+
+    auto tempoFim = chrono::steady_clock::now();
+    double duracao = chrono::duration<double>(tempoFim - tempoInicio).count();
 
     cout << "Candidatos encontrados: " << candidatos.size() << endl;
+    cout << "Tempo de execução: " << duracao << " s" << endl;
 
     for (const auto& candidato : candidatos) {
         cout << "X: " << candidato.x

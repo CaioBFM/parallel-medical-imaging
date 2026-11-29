@@ -1,15 +1,27 @@
 CXX := g++
+MPICXX := mpic++
 CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic
 
-SRC := $(wildcard src/*.cpp)
-TARGET := log-paralelo
+HEADERS := $(wildcard include/*.hpp)
 
-.PHONY: all clean
+.PHONY: all sequencial mpi openacc clean
 
-all: $(TARGET)
+all: sequencial mpi openacc
 
-$(TARGET): $(SRC)
-	$(CXX) $(CXXFLAGS) $^ -o $@
+sequencial: log-sequencial
+
+mpi: log-mpi
+
+openacc: log-openacc
+
+log-sequencial: src/sequencial.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+log-mpi: src/mpi.cpp $(HEADERS)
+	$(MPICXX) $(CXXFLAGS) -DOMPI_SKIP_MPICXX $< -o $@
+
+log-openacc: src/openacc.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) -fopenacc $< -o $@
 
 clean:
-	rm -f $(TARGET)
+	rm -f log-sequencial log-mpi log-openacc log-paralelo
