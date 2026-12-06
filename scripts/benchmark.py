@@ -44,7 +44,8 @@ def argumentos():
     parser.add_argument("--imagem-real", type=Path, action="append", default=[])
     parser.add_argument("--processos", type=inteiro_positivo, nargs="+", default=[1, 2, 4])
     parser.add_argument("--repeticoes", type=inteiro_positivo, default=10)
-    parser.add_argument("--openacc", choices=["gpu", "cpu", "omitido"], default="gpu")
+    parser.add_argument("--openacc", choices=["omitido", "cpu", "gpu"], default="omitido",
+                        help="inclui OpenACC como comparação opcional (padrão: omitido)")
     parser.add_argument("--indice-gpu", type=int, default=0)
     parser.add_argument("--launcher-mpi", default="mpiexec")
     parser.add_argument("--mpi-arg", action="append", default=[], help="argumento antes de -n; use --mpi-arg=VALOR")
