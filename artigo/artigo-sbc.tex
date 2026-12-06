@@ -1,0 +1,159 @@
+
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{sbc-template}
+\usepackage[english,brazil]{babel}
+\usepackage{graphicx,amsmath,booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\sloppy
+
+\title{Avaliação do LoG multiescala com MPI para detecção\\
+de candidatos a nódulos pulmonares em tomografias}
+
+\author{Caio Martins\inst{1}, Diego Oliveira\inst{1}, Guilherme Lirio Miranda\inst{1}}
+\address{Universidade Federal de Lavras (UFLA)\\
+Lavras -- MG -- Brasil}
+
+\hypersetup{
+  pdftitle={Avaliação do LoG multiescala com MPI para detecção de candidatos a nódulos pulmonares em tomografias},
+  pdfauthor={Caio Martins, Diego Oliveira, Guilherme Lirio Miranda}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{otherlanguage}{english}
+\begin{abstract}
+  This work evaluates a multiscale Laplacian of Gaussian filter for locating lung nodule candidates in two-dimensional CT slices. A sequential C++ implementation and an MPI implementation with row partitioning were tested with five inputs and ten runs per configuration, yielding 300 timings. The largest speedup was $4.89\times$ with ten MPI processes on a synthetic $2048 \times 2048$ image. Five processes gave the lowest mean runtime for four inputs, including a LUNA16 slice. The evaluation focuses on computational performance.
+\end{abstract}
+\end{otherlanguage}
+
+\begin{resumo}
+  Este trabalho avalia o filtro Laplaciano da Gaussiana multiescala para localizar candidatos a nódulos pulmonares em fatias bidimensionais de tomografia. Uma implementação sequencial em C++ e outra com MPI e divisão por linhas foram testadas com cinco entradas e dez execuções por configuração, totalizando 300 medições. O maior \textit{speedup} foi de $4{,}89\times$ com dez processos MPI na imagem sintética de $2048 \times 2048$. Cinco processos deram o menor tempo médio em quatro entradas, incluindo uma fatia da LUNA16. A avaliação trata do desempenho computacional.
+\end{resumo}
+
+\section{Introdução}
+\label{sec:introducao}
+
+A análise de tomografias pulmonares envolve séries com múltiplas fatias e estruturas de tamanhos distintos. Uma etapa de detecção de candidatos pode reduzir o conjunto de regiões apresentado às fases posteriores de classificação ou revisão. Bases anotadas como a LIDC-IDRI permitem comparar as posições encontradas por algoritmos com referências produzidas por radiologistas \cite{armato2011}. O desafio LUNA16 emprega um subconjunto dessa base para avaliar detectores automáticos de nódulos \cite{setio2017}.
+
+Neste projeto, o problema é identificar, em uma imagem de intensidade \(I\) de largura \(W\) e altura \(H\), posições \((x,y)\) e escalas \(\sigma\) em que a resposta do Laplaciano da Gaussiana (LoG) é um máximo local acima de um limiar. O resultado é um conjunto de candidatos com coordenadas, escala e resposta. O processamento considera cada fatia de forma independente.
+
+O objetivo é medir o efeito da divisão do filtro por linhas com MPI, usando uma implementação sequencial como referência. O estudo varia a resolução e o número de processos para examinar em que condições a paralelização reduz o tempo de processamento. Um piloto com anotações da LUNA16 caracteriza a geração de candidatos. A campanha de desempenho mede o custo do processamento.
+
+\section{Referencial teórico e trabalhos relacionados}
+\label{sec:referencial}
+
+O espaço de escalas representa a mesma imagem com diferentes níveis de suavização. Extremos de derivadas normalizadas permitem selecionar escalas em estruturas localizadas \cite{lindeberg1998}. Neste projeto, a suavização gaussiana usa um raio discreto \(r=\lceil 3\sigma\rceil\). Para cada \(\sigma\), os pesos unidimensionais são calculados por
+\begin{equation}
+  g_\sigma(i)=
+  \frac{\exp(-i^2/(2\sigma^2))}
+       {\displaystyle\sum_{j=-r}^{r}\exp(-j^2/(2\sigma^2))},
+  \qquad -r\leq i\leq r .
+\end{equation}
+A Gaussiana bidimensional é separável. Aplicar \(g_\sigma\) primeiro ao longo das linhas e depois ao longo das colunas equivale, em aritmética exata, a convoluir com o produto dos dois filtros. O cálculo passa de \(k^2\) para \(2k\) termos por pixel na suavização, em que \(k=2r+1\). Os acessos fora da extensão da imagem replicam o pixel mais próximo.
+
+Se \(J_\sigma\) é a imagem suavizada, o Laplaciano discreto \(\Delta_d\) soma os quatro vizinhos cardinais e subtrai quatro vezes o valor central. A resposta usada pelo detector é
+\begin{equation}
+  R_\sigma(x,y)=-\sigma^2\Delta_d J_\sigma(x,y).
+  \label{eq:log}
+\end{equation}
+O fator \(\sigma^2\) normaliza a resposta entre escalas. O sinal favorece máximos para estruturas claras sobre fundo escuro. Um candidato deve superar estritamente as respostas vizinhas na fatia e nas escalas adjacentes, dentro dos limites válidos, e exceder o limiar especificado.
+
+Na literatura de tomografia pulmonar, redes convolucionais com múltiplas vistas foram aplicadas para reduzir falsos positivos após a geração de candidatos \cite{setio2016}. A avaliação LUNA16 \cite{setio2017} compara sistemas de detecção e abordagens de redução de falsos positivos em escala de exame. O presente trabalho aplica um filtro clássico em fatias isoladas e mede a escalabilidade de sua implementação. A comparação com anotações orienta a leitura do piloto bidimensional.
+
+\section{Metodologia}
+\label{sec:metodologia}
+
+\subsection{Implementações}
+
+As implementações usam C++17. A versão sequencial aplica os dois passes gaussianos a todas as linhas, calcula o Laplaciano normalizado e procura candidatos ao fim da última escala. O detector utiliza os valores \(\sigma \in \{1,2,3,4,5,7,9\}\), em pixels, e limiar \(80\) na resposta da Equação~\ref{eq:log}. A entrada PGM P2 é normalizada para a faixa de 0 a 255.
+
+Na versão paralela, o processo 0 lê e distribui a imagem com \texttt{MPI\_Bcast}. Cada processo recebe uma faixa de linhas contíguas. Para uma altura \(H\) e \(p\) processos, cada faixa tem \(\lfloor H/p\rfloor\) linhas e os primeiros \(H\bmod p\) processos recebem uma linha adicional. Cada processo conserva a entrada completa e recalcula as linhas vizinhas de que precisa para a convolução vertical e para o Laplaciano. A sobreposição de cálculo reduz a necessidade de trocar halos durante a suavização. Um \texttt{MPI\_Gatherv} por escala reúne as faixas de tamanho variável no processo 0 \cite{mpiforum2023}, que mantém as respostas e executa a detecção.
+
+A versão OpenACC conserva a entrada e os intermediários no dispositivo entre os passes. Em CPU, seus sete mapas LoG na fatia piloto foram idênticos bit a bit aos do sequencial e do MPI com três e quatro processos. A campanha de desempenho compara sequencial e MPI.
+
+\subsection{Entradas e piloto de detecção}
+
+A campanha usa quatro imagens sintéticas quadradas de lados 128, 512, 1024 e 2048 pixels. Cada uma contém três círculos com posição e raio redimensionados a partir da imagem base de \(128\times128\). A quinta entrada é uma fatia axial de \(512\times512\) da LUNA16, extraída de um volume tomográfico e convertida para PGM por mapeamento linear de \(-1000\) a \(+400\) unidades Hounsfield \cite{luna16dados}.
+
+O piloto de detecção usou 14 fatias de sete séries, com uma fatia anotada e uma de comparação por série. Entre 66 combinações testadas, \(\sigma=\{3,4,5,7,9\}\) com limiar \(70\) associou quatro de quatro referências no ajuste e uma de três na verificação, usando tolerância de 5\,mm. Na verificação, os candidatos sem correspondência passaram de 245 para 304. A campanha manteve os parâmetros padrão.
+
+\subsection{Ambiente e protocolo experimental}
+
+A campanha foi realizada em um único nó com AMD Ryzen 5 3600 sob Windows 11 x86-64, build 26300.9974. O ambiente disponibilizou cinco núcleos físicos e dez processadores lógicos, com 31,89\,GiB de RAM visível. A topologia visível somava 320\,KiB de cache L1, 2560\,KiB de L2 e 32\,MiB de L3. O compilador foi GCC 16.2.0, com \texttt{-std=c++17}, \texttt{-O2} e \texttt{-ffp-contract=off}. As compilações também usaram \texttt{-Wall}, \texttt{-Wextra} e \texttt{-pedantic}. A versão MPI foi ligada ao Microsoft MPI 10.1.1.
+
+Para cada entrada foram avaliados o sequencial e MPI com \(p\in\{1,2,4,5,10\}\). A opção \texttt{spr:P:L} do lançador fixou os processos em processadores lógicos, espalhando-os pelos núcleos físicos. Em cinco processos foram utilizados os cinco núcleos disponíveis. Em dez processos, as duas unidades lógicas de cada núcleo foram utilizadas. O protocolo descarta um aquecimento por combinação e executa dez repetições independentes em processos novos. A ordem das combinações é embaralhada em cada repetição com semente fixa 42. A campanha registrou 300 tempos.
+
+O intervalo medido inclui as convoluções e a detecção dos candidatos. No MPI, a medição começa após a distribuição da entrada e a barreira inicial. O tempo registrado é o maior tempo entre os processos e inclui a comunicação que ocorre durante o cálculo. A leitura da imagem e a impressão dos resultados ficam fora do intervalo. A média \(\overline{T}\) e o IC bilateral de 95\% são calculados por configuração com desvio padrão amostral \(s\) e valor crítico de Student para nove graus de liberdade:
+\begin{equation}
+  \mathrm{IC}_{95\%} = \overline{T} \pm 2{,}262\,\frac{s}{\sqrt{10}} .
+\end{equation}
+Usando \(T_{\mathrm{seq}}\) e \(T_p\) como os tempos médios da mesma entrada no sequencial e no MPI com \(p\) processos, calculam-se o \textit{speedup} \(S(p)\), a eficiência \(E(p)\) e a fração experimental \(e(p)\) de Karp--Flatt \cite{karp1990}:
+\begin{equation}
+  S(p)=\frac{T_{\mathrm{seq}}}{T_p},
+  \qquad E(p)=\frac{S(p)}{p},
+  \qquad e(p)=\frac{1/S(p)-1/p}{1-1/p}\quad(p>1).
+\end{equation}
+
+\section{Resultados obtidos}
+\label{sec:resultados}
+
+A Figura~\ref{fig:tempos} apresenta as médias e os intervalos de confiança em todas as configurações. Na Tabela~\ref{tab:resultados}, cada linha mostra a configuração MPI com o menor tempo médio observado para a entrada. A versão de cinco processos obteve a menor média em quatro das cinco entradas. Para a sintética de \(2048\times2048\), dez processos reduziram a média de \(2536{,}56\) para \(518{,}60\) ms, com o maior \textit{speedup} da campanha, de \(4{,}89\times\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/tempos.pdf}
+  \caption{Tempos médios do sequencial e do MPI com intervalos de confiança de 95\%.}
+  \label{fig:tempos}
+\end{figure}
+
+\begin{table}[htbp]
+  \caption{Menor média MPI por entrada. Os tempos em ms incluem a margem do IC de 95\%.}
+  \label{tab:resultados}
+  \centering
+  \small
+  \input{tabela-resultados.tex}
+\end{table}
+
+Na fatia LUNA16, a menor média foi de \(29{,}21\) ms com cinco processos, ante \(101{,}42\) ms no sequencial, o que corresponde a \(3{,}47\times\). Com dez processos, a média subiu para \(73{,}51\) ms. A oitava execução dessa configuração durou \(463{,}48\) ms, enquanto a mediana das dez foi \(30{,}25\) ms. O intervalo simétrico calculado foi de \(-24{,}50\) a \(171{,}53\) ms. O limite inferior negativo decorre da dispersão amostral, e todos os tempos observados foram positivos.
+
+\begin{samepage}
+A Figura~\ref{fig:escalabilidade} reúne as métricas relativas ao sequencial. Com dois processos, a eficiência ficou acima de 90\% nas quatro entradas de pelo menos \(512\times512\). Em dez processos, ela caiu para uma faixa de 12,79\% a 48,91\%. A execução MPI de um processo apresentou média superior à do sequencial em todas as entradas.
+\par\end{samepage}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/escalabilidade.pdf}
+  \caption{Speedup, eficiência e Karp--Flatt em função do número de processos. As linhas tracejadas indicam os valores ideais. As séries sintéticas são identificadas pela resolução.}
+  \label{fig:escalabilidade}
+\end{figure}
+
+\section{Discussão}
+\label{sec:discussao}
+
+Os resultados indicam que o ganho depende da granularidade. Na entrada de \(128\times128\), quatro e cinco processos tiveram médias de \(3{,}081\) e \(3{,}062\) ms e intervalos de confiança sobrepostos. Com dez processos, a média subiu a \(4{,}886\) ms. Nessa configuração, os processos calculam faixas de 12 ou 13 linhas, enquanto o raio gaussiano chega a 27 linhas na maior escala. As linhas vizinhas recalculadas e a reunião das respostas representam, assim, uma parcela maior do trabalho por processo em entradas pequenas. A detecção concentrada no processo 0 também compõe a parte executada por um único processo.
+
+Para \(2048\times2048\), aumentar de cinco para dez processos reduziu a média em 16,24\%, enquanto a eficiência passou de 81,94\% para 48,91\%. Os intervalos de confiança dessas duas configurações se sobrepõem. Os processos adicionais ocupam os processadores lógicos dos mesmos núcleos físicos. Compartilhamento de unidades de execução, hierarquia de cache e largura de banda de memória são explicações possíveis para ganhos marginais nessa condição. O protocolo mede o custo agregado do processamento e da comunicação. Medições por etapa e contadores de hardware seriam necessários para estimar a contribuição de cada fator.
+
+A métrica de Karp--Flatt é sensível aos custos paralelos e aos tempos usados no seu cálculo. Na entrada de \(128\times128\), a fração experimental subiu de 20,93\% em dois processos para 75,79\% em dez. No maior tamanho, ela passou de 6,79\% a 11,61\% nos mesmos extremos. Na fatia LUNA16, o aumento de 11,00\% em cinco processos para 69,43\% em dez acompanha a dispersão dos tempos nessa configuração. As dez observações de cada caso foram preservadas no cálculo das médias e dos intervalos.
+
+\newpage
+\section{Conclusões}
+\label{sec:conclusoes}
+
+A combinação da Gaussiana separável com a divisão por linhas em MPI reduziu o tempo médio do LoG em todas as entradas nas melhores configurações observadas. O maior ganho foi de \(4{,}89\times\) na sintética de \(2048\times2048\). Na fatia LUNA16, cinco processos alcançaram \(3{,}47\times\) e média de \(29{,}21\) ms. O resultado caracteriza o custo de uma etapa de geração de candidatos em tomografias.
+
+A campanha de desempenho cobre uma fatia real em um único ambiente de CPU. A avaliação dos parâmetros de detecção requer mais séries. Trabalhos futuros podem ampliar as entradas reais, medir separadamente comunicação e detecção e avaliar o OpenACC em GPU com o mesmo protocolo.
+
+\section*{Declaração de uso de inteligência artificial}
+
+O OpenAI Codex auxiliou o desenvolvimento e a revisão do código, a preparação e a conferência dos testes, a análise das medições e a redação do artigo. Os resultados foram obtidos das execuções do projeto e conferidos com os registros em CSV.
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}

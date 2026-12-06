@@ -105,7 +105,7 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 
 ## Andamento do projeto
 
-**13 de 15 checkpoints concluídos.** A campanha em CPU foi analisada. A próxima etapa é incorporar os resultados ao artigo no formato SBC.
+**14 de 15 checkpoints concluídos.** O artigo no formato SBC foi compilado e revisado. A próxima etapa é preparar o pacote final e a apresentação.
 
 ### O que fizemos
 
@@ -115,10 +115,10 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 - [x] **Checkpoint 11 — Metodologia experimental.** Definimos a campanha em CPU com sequencial e MPI, fixamos entradas, opções de compilação e afinidade e validamos a matriz de medição. O script registra os tempos brutos e os metadados do ambiente.
 - [x] **Checkpoint 12 — Execução da campanha.** Coletamos e conferimos 300 medições em CPU, com dez repetições independentes por combinação de entrada e configuração.
 - [x] **Checkpoint 13 — Análise dos resultados.** Calculamos média, IC de 95%, *speedup*, eficiência e Karp–Flatt, geramos gráficos e avaliamos escalabilidade, variabilidade e custos da paralelização.
+- [x] **Checkpoint 14 — Artigo SBC.** Redigimos as seis seções, inserimos os resultados da campanha, verificamos as referências e compilamos o PDF com a declaração de uso de IA.
 
 ### O que falta
 
-- [ ] **Checkpoint 14 — Escrever o artigo SBC.** Selecionar referências, configurar o modelo LaTeX, escrever e revisar introdução, referencial, metodologia, resultados, discussão e conclusão. Declarar o uso de IA.
 - [ ] **Checkpoint 15 — Entregar e apresentar.** Testar uma compilação a partir de um clone limpo, revisar o repositório, preparar os slides com declaração de uso de IA, distribuir a apresentação e ensaiar a arguição. Preparar e enviar o ZIP `Aluno1Aluno2Aluno3.zip`.
 
 ### Evidências dos pilotos
@@ -128,6 +128,7 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 - **Checkpoint 11.** [Piloto da matriz formal em CPU](experimentos/checkpoint-11-matriz-cpu-piloto.csv) e [metadados](experimentos/checkpoint-11-matriz-cpu-metadados.json), com uma medição por entrada e configuração.
 - **Checkpoint 12.** [Tempos brutos da campanha em CPU](experimentos/checkpoint-12-tempos-brutos.csv) e [metadados](experimentos/checkpoint-12-metadados.json), com dez repetições por combinação.
 - **Checkpoint 13.** [Análise dos resultados](experimentos/checkpoint-13-analise.md), [tabela de métricas](experimentos/checkpoint-13-metricas.csv), [tempos com IC de 95%](experimentos/checkpoint-13-tempos-e-ic.png) e [gráficos de escalabilidade](experimentos/checkpoint-13-escalabilidade.png).
+- **Checkpoint 14.** [Artigo no formato SBC](artigo/artigo-sbc.pdf) e [fontes LaTeX](artigo/).
 
 As fatias e imagens derivadas foram preparadas a partir da LUNA16, versão 3, disponibilizada por Bram van Ginneken e Colin Jacobs sob CC BY 4.0. O preparo extraiu fatias axiais e aplicou a janela de −1000 a +400 HU. As imagens anotadas acrescentam as referências e as posições calculadas pelo LoG. [Publicação e licença da LUNA16](https://doi.org/10.5281/zenodo.3723295)
 
