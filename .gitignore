@@ -2,7 +2,10 @@
 /log-sequencial
 /log-mpi
 /log-openacc
-/log-paralelob
+/log-paralelo
+/log-sequencial.exe
+/log-mpi.exe
+/log-openacc.exe
 
 # Arquivos intermediários e temporários
 *.o

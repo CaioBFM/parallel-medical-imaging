@@ -14,10 +14,10 @@ As figuras vetoriais, a tabela e as referências já acompanham o fonte. A compi
 
 ## Regenerar as figuras e a tabela
 
-Com Python e Matplotlib instalados, execute no ZIP extraído:
+Com Python e Matplotlib instalados, execute neste diretório:
 
 ```bash
-python scripts/gerar-figuras.py dados/checkpoint-13-metricas.csv figuras
+python scripts/gerar-figuras.py ../experimentos/checkpoint-13-metricas.csv figuras
 ```
 
-No repositório do projeto, o CSV está em `../experimentos/checkpoint-13-metricas.csv`. O ZIP inclui também os tempos brutos e os metadados da campanha em `dados/`.
+No ZIP separado com as fontes do artigo, use `dados/checkpoint-13-metricas.csv` no lugar do caminho acima. Os tempos brutos e os metadados acompanham o CSV de métricas.

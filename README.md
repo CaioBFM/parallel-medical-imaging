@@ -105,7 +105,7 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 
 ## Andamento do projeto
 
-**14 de 15 checkpoints concluídos.** O artigo no formato SBC foi compilado e revisado. A próxima etapa é preparar o pacote final e a apresentação.
+**Checkpoints 1 a 14 concluídos.** Os materiais do checkpoint 15 estão preparados. O envio do ZIP e a apresentação oral ficam a cargo do grupo.
 
 ### O que fizemos
 
@@ -116,10 +116,12 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 - [x] **Checkpoint 12 — Execução da campanha.** Coletamos e conferimos 300 medições em CPU, com dez repetições independentes por combinação de entrada e configuração.
 - [x] **Checkpoint 13 — Análise dos resultados.** Calculamos média, IC de 95%, *speedup*, eficiência e Karp–Flatt, geramos gráficos e avaliamos escalabilidade, variabilidade e custos da paralelização.
 - [x] **Checkpoint 14 — Artigo SBC.** Redigimos as seis seções, inserimos os resultados da campanha, verificamos as referências e compilamos o PDF com a declaração de uso de IA.
+- [x] **Checkpoint 15 — Preparação.** Compilamos as três versões a partir de um clone limpo no Windows com GCC 16.2 e Microsoft MPI 10.1.1. Sequencial, MPI com quatro processos e OpenACC em CPU retornaram os mesmos candidatos nas duas entradas de validação (3 na sintética e 54 na fatia LUNA16). Preparamos os slides e o ZIP com códigos, instruções e artigo em PDF e LaTeX.
 
 ### O que falta
 
-- [ ] **Checkpoint 15 — Entregar e apresentar.** Testar uma compilação a partir de um clone limpo, revisar o repositório, preparar os slides com declaração de uso de IA, distribuir a apresentação e ensaiar a arguição. Preparar e enviar o ZIP `Aluno1Aluno2Aluno3.zip`.
+- [ ] **Entrega.** Conferir os nomes e os e-mails institucionais dos autores e enviar o arquivo `CaioMartinsDiegoOliveiraGuilhermeLirioMiranda.zip`.
+- [ ] **Apresentação oral.** Combinar a divisão, ensaiar e apresentar com os três integrantes. [Slides com a declaração de uso de IA](apresentacao/apresentacao-parallel-medical-imaging.pptx) e [roteiro para o ensaio](apresentacao/roteiro.md).
 
 ### Evidências dos pilotos
 
@@ -139,6 +141,6 @@ Trabalho da disciplina de Programação Paralela e Concorrente da Universidade F
 
 ## Autores
 
-- Caio
+- Caio Martins
 - Diego Oliveira
 - Guilherme Lirio Miranda
