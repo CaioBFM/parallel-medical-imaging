@@ -105,7 +105,7 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 
 ## Andamento do projeto
 
-**12 de 15 checkpoints concluídos.** A campanha em CPU foi executada. A próxima etapa é analisar os tempos brutos no Checkpoint 13.
+**13 de 15 checkpoints concluídos.** A campanha em CPU foi analisada. A próxima etapa é incorporar os resultados ao artigo no formato SBC.
 
 ### O que fizemos
 
@@ -114,10 +114,10 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 - [x] **Checkpoint 10 — Revisão e otimização.** Aplicamos a Gaussiana separável, reduzimos a comunicação MPI e mantivemos os intermediários do OpenACC no dispositivo entre escalas. Comparamos os tempos antes e depois e verificamos os sete mapas LoG da fatia piloto entre sequencial, MPI e OpenACC em CPU.
 - [x] **Checkpoint 11 — Metodologia experimental.** Definimos a campanha em CPU com sequencial e MPI, fixamos entradas, opções de compilação e afinidade e validamos a matriz de medição. O script registra os tempos brutos e os metadados do ambiente.
 - [x] **Checkpoint 12 — Execução da campanha.** Coletamos e conferimos 300 medições em CPU, com dez repetições independentes por combinação de entrada e configuração.
+- [x] **Checkpoint 13 — Análise dos resultados.** Calculamos média, IC de 95%, *speedup*, eficiência e Karp–Flatt, geramos gráficos e avaliamos escalabilidade, variabilidade e custos da paralelização.
 
 ### O que falta
 
-- [ ] **Checkpoint 13 — Analisar os resultados.** Calcular média, IC de 95%, *speedup*, eficiência e Karp–Flatt quando aplicáveis. Gerar gráficos e tabelas e discutir escalabilidade, gargalos e custos de comunicação.
 - [ ] **Checkpoint 14 — Escrever o artigo SBC.** Selecionar referências, configurar o modelo LaTeX, escrever e revisar introdução, referencial, metodologia, resultados, discussão e conclusão. Declarar o uso de IA.
 - [ ] **Checkpoint 15 — Entregar e apresentar.** Testar uma compilação a partir de um clone limpo, revisar o repositório, preparar os slides com declaração de uso de IA, distribuir a apresentação e ensaiar a arguição. Preparar e enviar o ZIP `Aluno1Aluno2Aluno3.zip`.
 
@@ -127,6 +127,7 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 - **Checkpoint 10.** [Tempos antes e depois da otimização](experimentos/checkpoint-10-tempos-piloto.csv), com cinco repetições por versão na fatia piloto, GCC 16.2.0, `-O2` e `-ffp-contract=off`, no ambiente local.
 - **Checkpoint 11.** [Piloto da matriz formal em CPU](experimentos/checkpoint-11-matriz-cpu-piloto.csv) e [metadados](experimentos/checkpoint-11-matriz-cpu-metadados.json), com uma medição por entrada e configuração.
 - **Checkpoint 12.** [Tempos brutos da campanha em CPU](experimentos/checkpoint-12-tempos-brutos.csv) e [metadados](experimentos/checkpoint-12-metadados.json), com dez repetições por combinação.
+- **Checkpoint 13.** [Análise dos resultados](experimentos/checkpoint-13-analise.md), [tabela de métricas](experimentos/checkpoint-13-metricas.csv), [tempos com IC de 95%](experimentos/checkpoint-13-tempos-e-ic.png) e [gráficos de escalabilidade](experimentos/checkpoint-13-escalabilidade.png).
 
 As fatias e imagens derivadas foram preparadas a partir da LUNA16, versão 3, disponibilizada por Bram van Ginneken e Colin Jacobs sob CC BY 4.0. O preparo extraiu fatias axiais e aplicou a janela de −1000 a +400 HU. As imagens anotadas acrescentam as referências e as posições calculadas pelo LoG. [Publicação e licença da LUNA16](https://doi.org/10.5281/zenodo.3723295)
 
