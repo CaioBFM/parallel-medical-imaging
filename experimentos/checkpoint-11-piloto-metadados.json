@@ -1,0 +1,69 @@
+{
+  "estado": "concluido",
+  "inicio_utc": "2026-12-06T00:12:10.019218+00:00",
+  "repeticoes": 2,
+  "aquecimentos_por_configuracao": 1,
+  "semente_ordem": 42,
+  "tamanhos_sinteticos": [
+    128
+  ],
+  "processos_mpi": [
+    1,
+    4
+  ],
+  "modo_openacc": "cpu",
+  "indice_gpu": null,
+  "argumentos_mpi": [],
+  "linhas_csv": 16,
+  "ambiente": {
+    "sistema": "Windows-11-10.0.26300-SP0",
+    "processador": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+    "cpus_logicas_disponiveis": 10,
+    "lscpu": null,
+    "meminfo": null,
+    "cuda_visible_devices": null,
+    "gpu_nvidia": null,
+    "python": "3.15.2",
+    "g++_no_path": "g++ (GCC) 16.2.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "mpic++_no_path": null,
+    "launcher_mpi": "mpiexec.EXE",
+    "launcher_mpi_versao": null,
+    "nvc++_no_path": null,
+    "compilacao_informada": "GCC 16.2.0, -std=c++17 -Wall -Wextra -pedantic -O2 -ffp-contract=off, MS-MPI 10.1.1 e -fopenacc no host",
+    "nota_ambiente": "Ryzen 5 3600; 5 núcleos e 10 lógicos visíveis; L1 320 KiB, L2 2560 KiB, L3 32 MiB; RAM visível 31,89 GiB; Radeon RX 5500 XT; Windows 11 build 26300.9974",
+    "binarios": {
+      "sequencial": {
+        "caminho": "log-sequencial.exe",
+        "sha256": "57b9cb432d6ec07e24f9dec2beb6ecfe47e42b83681bc581186b95b84624a01b"
+      },
+      "mpi": {
+        "caminho": "log-mpi.exe",
+        "sha256": "741038b7e5345cb5c5722338b2861f00e6978f9419c869af245bb9ebd6928225"
+      },
+      "openacc": {
+        "caminho": "log-openacc.exe",
+        "sha256": "54c6c8cb6fd3d1ed186a09093bd94a0261331cf27bbe943839d3485b5cce208b"
+      }
+    }
+  },
+  "entradas": [
+    {
+      "entrada": "sintetica-128",
+      "tipo_entrada": "sintetica",
+      "largura": 128,
+      "altura": 128,
+      "sha256_entrada": "bcfb0ac5b80f85c3e866788e46973929a133c875a049672ef545e67a177d62cc",
+      "caminho": "experimentos/piloto-sintetica-128.pgm"
+    },
+    {
+      "entrada": "real-01",
+      "tipo_entrada": "real",
+      "largura": 512,
+      "altura": 512,
+      "sha256_entrada": "8aa56bb2187af3d74a5d751601c92ddd07d6d737b0e89cfe93c3ca1b5917cbf6",
+      "caminho": "experimentos/luna16-fatia-piloto.pgm"
+    }
+  ],
+  "fim_utc": "2026-12-06T00:12:12.725685+00:00",
+  "nota_arquivo": "Os caminhos locais dos executáveis foram substituídos pelos nomes. Os caminhos das entradas são relativos à raiz do repositório."
+}

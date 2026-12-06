@@ -1,6 +1,8 @@
 CXX := g++
 MPICXX := mpic++
 CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic
+ACCCXX := $(CXX)
+ACCFLAGS := $(CXXFLAGS) -fopenacc
 
 HEADERS := $(wildcard include/*.hpp)
 
@@ -21,7 +23,7 @@ log-mpi: src/mpi.cpp $(HEADERS)
 	$(MPICXX) $(CXXFLAGS) -DOMPI_SKIP_MPICXX $< -o $@
 
 log-openacc: src/openacc.cpp $(HEADERS)
-	$(CXX) $(CXXFLAGS) -fopenacc $< -o $@
+	$(ACCCXX) $(ACCFLAGS) $< -o $@
 
 clean:
 	rm -f log-sequencial log-mpi log-openacc log-paralelo

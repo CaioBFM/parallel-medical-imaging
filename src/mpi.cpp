@@ -1,107 +1,51 @@
+#include <algorithm>
 #include <iostream>
 #include <mpi.h>
 #include <vector>
-#include <algorithm>
-#include <cmath>
 #include "../include/imagem.hpp"
-#include "../include/kernel.hpp"
+#include "../include/log_faixa.hpp"
 #include "../include/deteccao.hpp"
 
 using namespace std;
 
-vector<float> convolucaoMPI(
-    const vector<float> &imagem,
-    int largura,
-    int altura,
-    int rank,
-    int nprocessos,
-    const vector<float> &kernel,
-    int tamanhoKernel) {
-    // Divide as linhas entre processos e calcula apenas a faixa local.
-    int linhasBase = altura / nprocessos;
-    int resto = altura % nprocessos;
-
-    int linhasLocais = linhasBase;
-
-    if (rank < resto) {
-        linhasLocais++;
-    }
-
-    int linhaInicial = rank * linhasBase + min(rank, resto);
-    int linhaFinal = linhaInicial + linhasLocais;
-
-    vector<float> resultado(largura * altura, 0.0f);
-    int raio = tamanhoKernel / 2;
-    
-    for (int y = linhaInicial; y < linhaFinal; ++y) {
-        for (int x = 0; x < largura; ++x) {
-            float soma = 0.0f;
-
-            for (int ky = -raio; ky <= raio; ++ky) {
-                for (int kx = -raio; kx <= raio; ++kx) {
-                    int vizinhoX = clamp(x + kx, 0, largura - 1);
-                    int vizinhoY = clamp(y + ky, 0, altura - 1);
-                    float peso = kernel[(ky + raio) * tamanhoKernel + (kx + raio)];
-                    soma += imagem[vizinhoY * largura + vizinhoX] * peso;
-                }
-            }
-
-            resultado[y * largura + x] = soma;
-        }
-    }
-
-    vector<int> counts(nprocessos);
-    vector<int> displs(nprocessos);
-
+vector<vector<float>> aplicarLoGMultiescala(const vector<float> &imagem,
+                                            int largura, int altura,
+                                            int rank, int nprocessos,
+                                            const vector<float> &sigmas) {
+    vector<int> quantidades(nprocessos);
+    vector<int> deslocamentos(nprocessos);
+    const int linhasBase = altura / nprocessos;
+    const int resto = altura % nprocessos;
     for (int i = 0; i < nprocessos; ++i) {
-        counts[i] = linhasBase * largura;
-        if (i < resto) {
-            counts[i] += largura;
-        }
-        displs[i] = (i * linhasBase + min(i, resto)) * largura;
+        quantidades[i] = (linhasBase + (i < resto)) * largura;
+        deslocamentos[i] = (i * linhasBase + min(i, resto)) * largura;
     }
 
-    vector<float> resultadoGlobal(largura * altura, 0.0f);
-
-    MPI_Gatherv(&resultado[linhaInicial * largura], linhasLocais * largura, MPI_FLOAT,
-                resultadoGlobal.data(), counts.data(), displs.data(), MPI_FLOAT, 0, MPI_COMM_WORLD);
-
-    MPI_Bcast(resultadoGlobal.data(), resultadoGlobal.size(), MPI_FLOAT, 0, MPI_COMM_WORLD);
-
-    return resultadoGlobal;
-}
-
-// Calcula uma resposta LoG para cada sigma: suaviza com Gaussiana, aplica
-// o Laplaciano e normaliza por escala multiplicando por -sigma².
-vector<vector<float>> aplicarLoGMultiescala(
-    const vector<float> &imagem,
-    int largura,
-    int altura,
-    int rank,
-    int nprocessos,
-    const vector<float> &sigmas) {
-    // Executa as duas convoluções para cada sigma, com comunicação MPI.
+    const int inicio = deslocamentos[rank] / largura;
+    const int fim = inicio + quantidades[rank] / largura;
     vector<vector<float>> respostas;
-    vector<float> kernelLaplaciano = gerarKernelLaplaciano();
+    if (rank == 0) {
+        respostas.reserve(sigmas.size());
+    }
 
     for (float sigma : sigmas) {
-        int tamanhoKernelGaussiano = 2 * ceil(3 * sigma) + 1;
-        vector<float> kernelGaussiano = gerarKernelGaussiano(sigma, tamanhoKernelGaussiano);
-        vector<float> imagemSuavizada = convolucaoMPI(imagem, largura, altura, rank, nprocessos, kernelGaussiano, tamanhoKernelGaussiano);
-        vector<float> respostaLoG = convolucaoMPI(imagemSuavizada, largura, altura, rank, nprocessos, kernelLaplaciano, 3);
-
-        for (float &valor : respostaLoG) {
-            valor = valor * (-sigma * sigma);
+        // Cada processo recalcula a pequena faixa vizinha usando a imagem já distribuída.
+        const auto local = calcularLoGFaixa(imagem, largura, altura, sigma, inicio, fim);
+        float *resultado = nullptr;
+        if (rank == 0) {
+            respostas.emplace_back(largura * altura);
+            resultado = respostas.back().data();
         }
 
-        respostas.push_back(std::move(respostaLoG));
+        // Só o processo 0 precisa das respostas completas para detectar candidatos.
+        MPI_Gatherv(local.data(), quantidades[rank], MPI_FLOAT,
+                    resultado, quantidades.data(), deslocamentos.data(), MPI_FLOAT, 0, MPI_COMM_WORLD);
     }
-
     return respostas;
 }
 
 int main(int argc, char *argv[]) {
-    // Inicializa MPI; o processo 0 cria a imagem e reúne os resultados.
+    // Inicializa MPI; o processo 0 prepara a imagem e reúne os resultados.
     MPI_Init(&argc, &argv);
 
     int rank;
@@ -110,30 +54,49 @@ int main(int argc, char *argv[]) {
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_size(MPI_COMM_WORLD, &nprocessos);
 
-    const int largura = 128;
-    const int altura = 128;
-
-    vector<float> imagem(largura * altura);
+    int dimensoes[2];
+    int entradaValida = 1;
+    vector<float> imagem;
 
     if (rank == 0) {
-        fill(imagem.begin(), imagem.end(), 20.0f);
-
-        desenharCirculo(imagem, largura, altura, 25, 25, 3, 220.0f);
-        desenharCirculo(imagem, largura, altura, 90, 35, 6, 220.0f);
-        desenharCirculo(imagem, largura, altura, 65, 95, 10, 220.0f);
+        if (argc > 2) {
+            cerr << "Uso: " << argv[0] << " [imagem.pgm]" << endl;
+            entradaValida = 0;
+        } else {
+            const char *caminho = argc == 2 ? argv[1] : nullptr;
+            try {
+                imagem = prepararImagemEntrada(caminho, dimensoes[0], dimensoes[1]);
+            } catch (const exception &erro) {
+                cerr << "Erro ao ler '" << (caminho ? caminho : "imagem sintética")
+                     << "': " << erro.what() << endl;
+                entradaValida = 0;
+            }
+        }
     }
 
-    MPI_Bcast(imagem.data(), imagem.size(), MPI_FLOAT, 0, MPI_COMM_WORLD);
+    // Todos os processos precisam saber se podem continuar antes de receber a imagem.
+    MPI_Bcast(&entradaValida, 1, MPI_INT, 0, MPI_COMM_WORLD);
+    if (!entradaValida) {
+        MPI_Finalize();
+        return 1;
+    }
 
-    vector<float> sigmas = {1, 2, 3, 4, 5, 7, 9};
+    MPI_Bcast(dimensoes, 2, MPI_INT, 0, MPI_COMM_WORLD);
+    const int largura = dimensoes[0];
+    const int altura = dimensoes[1];
+    const int totalPixels = largura * altura;
+    if (rank != 0) {
+        imagem.resize(totalPixels);
+    }
+    MPI_Bcast(imagem.data(), totalPixels, MPI_FLOAT, 0, MPI_COMM_WORLD);
 
-    double tempoInicio = MPI_Wtime();
     MPI_Barrier(MPI_COMM_WORLD);
-    auto respostas = aplicarLoGMultiescala(imagem, largura, altura, rank, nprocessos, sigmas);
+    const double tempoInicio = MPI_Wtime();
+    auto respostas = aplicarLoGMultiescala(imagem, largura, altura, rank, nprocessos, sigmasLoG);
 
     vector<Candidato> candidatos;
     if (rank == 0)
-        candidatos = detectarCandidatos(respostas, sigmas, largura, altura, 80.0f);
+        candidatos = detectarCandidatos(respostas, sigmasLoG, largura, altura, limiarLoG);
 
     double tempoFim = MPI_Wtime();
     double tempoLocal = tempoFim - tempoInicio;

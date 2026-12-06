@@ -1,6 +1,8 @@
 #pragma once
 #include <vector>
 
+inline constexpr float limiarLoG = 80.0f;
+
 
 // Armazena a posição, a escala e a resposta de um máximo detectado.
 struct Candidato {

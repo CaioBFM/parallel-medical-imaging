@@ -1,38 +1,77 @@
 #pragma once
-#include <vector>
+
 #include <cmath>
+#include <vector>
 
-using namespace std;
+inline const std::vector<float> sigmasLoG = {1, 2, 3, 4, 5, 7, 9};
 
-// Cria o kernel Laplaciano usado na etapa de detecção de bordas.
-// Kernel discreto do Laplaciano em quatro vizinhos, usado para realçar
-// variações locais de intensidade após a suavização Gaussiana.
-inline vector<float> gerarKernelLaplaciano() {
-    return {
-        0.0f, 1.0f, 0.0f,
-        1.0f, -4.0f, 1.0f,
-        0.0f, 1.0f, 0.0f};
+// A Gaussiana 2D é o produto dos pesos de dois filtros 1D normalizados.
+inline std::vector<float> gerarKernelGaussiano1D(float sigma, int raio) {
+    std::vector<float> pesos(2 * raio + 1);
+    const float denominador = 2.0f * sigma * sigma;
+    float soma = 0.0f;
+    for (int i = -raio; i <= raio; ++i) {
+        const float peso = std::exp(-(i * i) / denominador);
+        pesos[i + raio] = peso;
+        soma += peso;
+    }
+    for (float &peso : pesos) {
+        peso /= soma;
+    }
+    return pesos;
 }
 
-// Gera e normaliza os pesos da suavização Gaussiana.
-// Cria o kernel Gaussiano amostrando exp(-(x² + y²)/(2 sigma²))
-// em uma grade quadrada e divide cada peso pela soma total.
-inline vector<float> gerarKernelGaussiano(float sigma, int tamanhoKernel) {
-    vector<float> kernel(tamanhoKernel * tamanhoKernel);
-    int raio = tamanhoKernel / 2;
+#ifdef _OPENACC
+#pragma acc routine seq
+#endif
+inline int limitarVizinho(int posicao, int deslocamento, int tamanho) {
+    if (deslocamento < -posicao) {
+        return 0;
+    }
+    if (deslocamento > tamanho - 1 - posicao) {
+        return tamanho - 1;
+    }
+    return posicao + deslocamento;
+}
+
+#ifdef _OPENACC
+#pragma acc routine seq
+#endif
+inline float suavizarPixelHorizontal(const float *linha, int x, int largura,
+                                     const float *pesos, int raio) {
     float soma = 0.0f;
-
-    for (int y = -raio; y <= raio; ++y) {
-        for (int x = -raio; x <= raio; ++x) {
-            float peso = exp(-(x * x + y * y) / (2.0f * sigma * sigma));
-            kernel[(y + raio) * tamanhoKernel + (x + raio)] = peso;
-            soma += peso;
-        }
+    for (int i = -raio; i <= raio; ++i) {
+        soma += linha[limitarVizinho(x, i, largura)] * pesos[i + raio];
     }
+    return soma;
+}
 
-    for (auto &valor : kernel) {
-        valor = valor / soma;
+#ifdef _OPENACC
+#pragma acc routine seq
+#endif
+inline float suavizarPixelVertical(const float *horizontal, int x, int y,
+                                   int largura, int altura, int primeiraLinha,
+                                   const float *pesos, int raio) {
+    float soma = 0.0f;
+    for (int i = -raio; i <= raio; ++i) {
+        const int vizinho = limitarVizinho(y, i, altura) - primeiraLinha;
+        soma += horizontal[vizinho * largura + x] * pesos[i + raio];
     }
+    return soma;
+}
 
-    return kernel;
+#ifdef _OPENACC
+#pragma acc routine seq
+#endif
+inline float aplicarLaplacianoPixel(const float *suavizada, int x, int y,
+                                   int largura, int altura, int primeiraLinha) {
+    const int centro = (y - primeiraLinha) * largura;
+    const int acima = (limitarVizinho(y, -1, altura) - primeiraLinha) * largura;
+    const int abaixo = (limitarVizinho(y, 1, altura) - primeiraLinha) * largura;
+    float soma = suavizada[acima + x];
+    soma += suavizada[centro + limitarVizinho(x, -1, largura)];
+    soma += -4.0f * suavizada[centro + x];
+    soma += suavizada[centro + limitarVizinho(x, 1, largura)];
+    soma += suavizada[abaixo + x];
+    return soma;
 }

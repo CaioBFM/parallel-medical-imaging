@@ -1,91 +1,114 @@
-#include <vector>
-#include <iostream>
-#include <algorithm>
-#include <cmath>
 #include <chrono>
+#include <cstdlib>
+#include <iostream>
+#include <openacc.h>
+#include <vector>
 #include "../include/imagem.hpp"
 #include "../include/kernel.hpp"
 #include "../include/deteccao.hpp"
 
 using namespace std;
 
-vector<float> convolucaoOpenACC(
-    const vector<float> &imagem,
-    int largura,
-    int altura,
-    const vector<float> &kernel,
-    int tamanhoKernel) {
-    // O laço de pixels é paralelizado pela diretiva OpenACC abaixo.
-    vector<float> resultado(largura * altura, 0.0f);
-    int raio = tamanhoKernel / 2;
-	
-    const float* imagemPtr = imagem.data();
-    const float* kernelPtr = kernel.data();
-    float* resultadoPtr = resultado.data();
+vector<vector<float>> aplicarLoGMultiescala(const vector<float> &imagem,
+                                            int largura, int altura,
+                                            const vector<float> &sigmas) {
+    const int total = largura * altura;
+    vector<float> temporario(total);
+    vector<float> suavizacao(total);
+    const float *entrada = imagem.data();
+    float *horizontal = temporario.data();
+    float *suavizada = suavizacao.data();
 
-    #pragma acc parallel loop collapse(2) copyin(imagemPtr[0:largura*altura], kernelPtr[0:tamanhoKernel*tamanhoKernel]) copyout(resultadoPtr[0:largura*altura])
-    for (int y = 0; y < altura; ++y) {
-        for (int x = 0; x < largura; ++x) {
-            float soma = 0.0f;
+    vector<vector<float>> respostas;
+    respostas.reserve(sigmas.size());
+    // A entrada e os intermediários permanecem no dispositivo entre as escalas.
+    #pragma acc data copyin(entrada[0:total]) create(horizontal[0:total], suavizada[0:total])
+    {
+        for (float sigma : sigmas) {
+            const int raio = static_cast<int>(ceil(3 * sigma));
+            const auto kernel = gerarKernelGaussiano1D(sigma, raio);
+            const float *pesos = kernel.data();
+            const int tamanho = static_cast<int>(kernel.size());
+            const float normalizacao = -sigma * sigma;
 
-            for (int ky = -raio; ky <= raio; ++ky) {
-                for (int kx = -raio; kx <= raio; ++kx) {
-                    int vizinhoX = clamp(x + kx, 0, largura - 1);
-                    int vizinhoY = clamp(y + ky, 0, altura - 1);
-                    float peso = kernelPtr[(ky + raio) * tamanhoKernel + (kx + raio)];
-                    soma += imagemPtr[vizinhoY * largura + vizinhoX] * peso;
+            respostas.emplace_back(total);
+            float *resposta = respostas.back().data();
+            #pragma acc data copyin(pesos[0:tamanho])
+            {
+                #pragma acc parallel loop collapse(2) present(entrada[0:total], horizontal[0:total], pesos[0:tamanho])
+                for (int y = 0; y < altura; ++y) {
+                    for (int x = 0; x < largura; ++x) {
+                        horizontal[y * largura + x] =
+                            suavizarPixelHorizontal(entrada + y * largura, x, largura, pesos, raio);
+                    }
+                }
+
+                #pragma acc parallel loop collapse(2) present(horizontal[0:total], suavizada[0:total], pesos[0:tamanho])
+                for (int y = 0; y < altura; ++y) {
+                    for (int x = 0; x < largura; ++x) {
+                        suavizada[y * largura + x] =
+                            suavizarPixelVertical(horizontal, x, y, largura, altura, 0, pesos, raio);
+                    }
                 }
             }
 
-            resultadoPtr[y * largura + x] = soma;
+            #pragma acc parallel loop collapse(2) present(suavizada[0:total]) copyout(resposta[0:total])
+            for (int y = 0; y < altura; ++y) {
+                for (int x = 0; x < largura; ++x) {
+                    resposta[y * largura + x] = normalizacao *
+                        aplicarLaplacianoPixel(suavizada, x, y, largura, altura, 0);
+                }
+            }
         }
     }
-
-    return resultado;
-}
-
-vector<vector<float>> aplicarLoGMultiescala(
-    const vector<float> &imagem,
-    int largura,
-    int altura,
-    const vector<float> &sigmas) {
-    // Calcula a resposta LoG em cada escala da lista.
-    vector<vector<float>> respostas;
-    vector<float> kernelLaplaciano = gerarKernelLaplaciano();
-
-    for (float sigma : sigmas) {
-        int tamanhoKernelGaussiano = 2 * ceil(3 * sigma) + 1;
-        vector<float> kernelGaussiano = gerarKernelGaussiano(sigma, tamanhoKernelGaussiano);
-        vector<float> imagemSuavizada = convolucaoOpenACC(imagem, largura, altura, kernelGaussiano, tamanhoKernelGaussiano);
-        vector<float> respostaLoG = convolucaoOpenACC(imagemSuavizada, largura, altura, kernelLaplaciano, 3);
-
-        for (float &valor : respostaLoG) {
-            valor = valor * (-sigma * sigma);
-        }
-
-        respostas.push_back(std::move(respostaLoG));
-    }
-
     return respostas;
 }
 
-int main() {
-    const int largura = 128;
-    const int altura = 128;
+bool confirmarGpuNvidia() {
+    if (acc_get_num_devices(acc_device_nvidia) == 0) {
+        return false;
+    }
 
-    vector<float> imagem(largura * altura, 20.0f);
+    int executouNaGpu = 0;
+    #pragma acc serial copyout(executouNaGpu)
+    {
+        executouNaGpu = acc_on_device(acc_device_nvidia);
+    }
+    return executouNaGpu != 0;
+}
 
-    desenharCirculo(imagem, largura, altura, 25, 25, 3, 220.0f);
-    desenharCirculo(imagem, largura, altura, 90, 35, 6, 220.0f);
-    desenharCirculo(imagem, largura, altura, 65, 95, 10, 220.0f);
+int main(int argc, char *argv[]) {
+    if (argc > 2) {
+        cerr << "Uso: " << argv[0] << " [imagem.pgm]" << endl;
+        return 1;
+    }
 
-    vector<float> sigmas = {1, 2, 3, 4, 5, 7, 9};
+    int largura;
+    int altura;
+    vector<float> imagem;
+    const char *caminho = argc == 2 ? argv[1] : nullptr;
+
+    try {
+        imagem = prepararImagemEntrada(caminho, largura, altura);
+    } catch (const exception &erro) {
+        cerr << "Erro ao ler '" << (caminho ? caminho : "imagem sintética")
+             << "': " << erro.what() << endl;
+        return 1;
+    }
+
+    if (getenv("LOG_OPENACC_EXIGIR_GPU") != nullptr) {
+        if (!confirmarGpuNvidia()) {
+            cerr << "OpenACC não executou em GPU NVIDIA." << endl;
+            return 1;
+        }
+        cout << "Dispositivo OpenACC: GPU NVIDIA confirmada" << endl;
+    }
 
     auto tempoInicio = chrono::steady_clock::now();
     
-    vector<vector<float>> respostas = aplicarLoGMultiescala(imagem, largura, altura, sigmas);
+    vector<vector<float>> respostas = aplicarLoGMultiescala(imagem, largura, altura, sigmasLoG);
 
-    vector<Candidato> candidatos = detectarCandidatos(respostas, sigmas, largura, altura, 80.0f);
+    vector<Candidato> candidatos = detectarCandidatos(respostas, sigmasLoG, largura, altura, limiarLoG);
 
     auto tempoFim = chrono::steady_clock::now();
     double duracao = chrono::duration<double>(tempoFim - tempoInicio).count();
@@ -101,7 +124,9 @@ int main() {
              << endl;
     }
 
-    salvarImagem(imagem, largura, altura, "data/sintetica.pgm");
+    if (caminho == nullptr) {
+        salvarImagem(imagem, largura, altura, "data/sintetica.pgm");
+    }
 
     return 0;
 }
