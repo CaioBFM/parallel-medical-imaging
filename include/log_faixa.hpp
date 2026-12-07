@@ -1,11 +1,13 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 #include "kernel.hpp"
 
-// Calcula as linhas em [inicio, fim). As duas etapas de suavização incluem
-// as linhas vizinhas que o Laplaciano e a convolução vertical vão consultar.
+// Calcula [inicio, fim) a partir da imagem completa. O Laplaciano precisa de
+// uma linha suavizada extra por lado. O passe vertical usa até raio linhas
+// horizontais além dessa margem. Ambos os halos são limitados à imagem.
 inline std::vector<float> calcularLoGFaixa(const std::vector<float> &imagem,
                                            int largura, int altura, float sigma,
                                            int inicio, int fim) {

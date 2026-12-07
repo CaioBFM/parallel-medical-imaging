@@ -1,5 +1,7 @@
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
+#include <exception>
 #include <iostream>
 #include <openacc.h>
 #include <vector>
@@ -25,7 +27,7 @@ vector<vector<float>> aplicarLoGMultiescala(const vector<float> &imagem,
     #pragma acc data copyin(entrada[0:total]) create(horizontal[0:total], suavizada[0:total])
     {
         for (float sigma : sigmas) {
-            const int raio = static_cast<int>(ceil(3 * sigma));
+            const int raio = static_cast<int>(std::ceil(3 * sigma));
             const auto kernel = gerarKernelGaussiano1D(sigma, raio);
             const float *pesos = kernel.data();
             const int tamanho = static_cast<int>(kernel.size());
@@ -33,6 +35,7 @@ vector<vector<float>> aplicarLoGMultiescala(const vector<float> &imagem,
 
             respostas.emplace_back(total);
             float *resposta = respostas.back().data();
+            // Os dois passes consultam os mesmos pesos no dispositivo.
             #pragma acc data copyin(pesos[0:tamanho])
             {
                 #pragma acc parallel loop collapse(2) present(entrada[0:total], horizontal[0:total], pesos[0:tamanho])
@@ -52,6 +55,7 @@ vector<vector<float>> aplicarLoGMultiescala(const vector<float> &imagem,
                 }
             }
 
+            // Só o mapa LoG volta à CPU para a detecção.
             #pragma acc parallel loop collapse(2) present(suavizada[0:total]) copyout(resposta[0:total])
             for (int y = 0; y < altura; ++y) {
                 for (int x = 0; x < largura; ++x) {
@@ -105,7 +109,7 @@ int main(int argc, char *argv[]) {
     }
 
     auto tempoInicio = chrono::steady_clock::now();
-    
+
     vector<vector<float>> respostas = aplicarLoGMultiescala(imagem, largura, altura, sigmasLoG);
 
     vector<Candidato> candidatos = detectarCandidatos(respostas, sigmasLoG, largura, altura, limiarLoG);
@@ -124,10 +128,5 @@ int main(int argc, char *argv[]) {
              << endl;
     }
 
-    if (caminho == nullptr) {
-        salvarImagem(imagem, largura, altura, "data/sintetica.pgm");
-    }
-
     return 0;
 }
-

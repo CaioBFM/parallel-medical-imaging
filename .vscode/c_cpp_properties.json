@@ -5,7 +5,8 @@
             "includePath": [
                 "${workspaceFolder}/**",
                 "/usr/lib/x86_64-linux-gnu/openmpi/include",
-                "/usr/lib/x86_64-linux-gnu/openmpi/include/openmpi"
+                "/usr/lib/x86_64-linux-gnu/openmpi/include/openmpi",
+                "/usr/lib/x86_64-linux-gnu/openmpi/include"
             ],
             "defines": [
                 "OMPI_SKIP_MPICXX"

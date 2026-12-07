@@ -1,4 +1,5 @@
 #include <chrono>
+#include <exception>
 #include <iostream>
 #include <vector>
 #include "../include/imagem.hpp"
@@ -55,10 +56,6 @@ int main(int argc, char *argv[]) {
              << " | Sigma: " << candidato.sigma
              << " | Resposta: " << candidato.resposta
              << endl;
-    }
-
-    if (caminho == nullptr) {
-        salvarImagem(imagem, largura, altura, "data/sintetica.pgm");
     }
 
     return 0;

@@ -29,3 +29,56 @@ SHA-256 do PGM
 ```text
 8aa56bb2187af3d74a5d751601c92ddd07d6d737b0e89cfe93c3ca1b5917cbf6
 ```
+
+## Conferência da reprodução
+
+Para reconstruir a entrada da campanha, use o par da série indicado acima e
+confira no `.mhd` o arquivo de dados, a ordem dos eixos, a direção e o formato
+antes de ler o `.raw`. Para esse volume, a fatia começa no byte
+`33 × 512 × 512 × 2` do raster. Após a janela, aplique
+`round((HU_limitado + 1000) * 255 / 1400)` a cada pixel. Escreva o cabeçalho
+`P2`, `512 512` e `255` em linhas separadas, depois uma linha por linha de
+pixels, com um espaço entre valores e quebras LF. Compare o SHA-256 com o
+registro acima. Se os hashes divergirem, compare os pixels antes de investigar
+diferenças na serialização. O hash do PGM versionado foi conferido na auditoria.
+A extração a partir do volume original não foi reexecutada nessa auditoria.
+
+Para executar o detector atual sobre a entrada arquivada, compile com
+`make sequencial` e rode `./log-sequencial experimentos/luna16-fatia-piloto.pgm`
+a partir da raiz do repositório. A auditoria obteve 54 candidatos, incluindo
+`(353, 286)` com `σ = 7`. A execução usa o filtro separável atual.
+
+## Calibração histórica
+
+**Dados confirmados nos registros.** O piloto anterior à otimização registrou
+14 fatias de sete séries, uma anotada e uma de comparação por série. Os grupos
+de ajuste (quatro séries) e de verificação (três séries), os UIDs, índices
+axiais, espaçamentos, hashes e referências disponíveis estão no
+[CSV por fatia](luna16-calibracao-por-fatia.csv). A
+[grade de ajuste](luna16-grade-calibracao.csv) registra as 66 combinações de
+sigmas e limiar. O artigo registra uma tolerância de associação de 5 mm.
+
+Para conferir os totais, agrupe o CSV por `grupo` e `configuracao` e some
+`referencias_na_fatia`, `associadas_na_fatia` e
+`sem_correspondencia_na_fatia`, incluindo as fatias de comparação.
+
+| Grupo | Configuração | Referências associadas | Candidatos sem correspondência |
+| --- | --- | ---: | ---: |
+| Ajuste | Padrão, σ = {1, 2, 3, 4, 5, 7, 9}, limiar 80 | 3/4 | 330 |
+| Ajuste | Selecionada, σ = {3, 4, 5, 7, 9}, limiar 70 | 4/4 | 169 |
+| Verificação | Padrão | 0/3 | 245 |
+| Verificação | Selecionada | 1/3 | 304 |
+
+A campanha de desempenho usou a configuração padrão nas versões comparadas.
+Os totais dizem respeito às fatias desse piloto.
+
+**Informações indisponíveis.** O repositório não identifica o código ou a revisão
+exata que produziu a calibração, a regra de escolha das fatias de comparação,
+nem o procedimento completo de associação e desempate. Tampouco guarda os
+volumes originais ou todos os PGMs derivados. Para refazer o piloto, localize
+cada UID no acervo LUNA16 v3 e use os índices e o espaçamento registrados.
+Confira a origem, a direção e o tipo de pixel no cabeçalho de cada série.
+Compare o hash de cada PGM com o manifesto por fatia e registre a revisão do
+detector e as regras de associação escolhidas. Até recuperar as regras e a
+revisão históricas, o procedimento permite reconstruir o protocolo documentado,
+mas não garante reproduzir integralmente os resultados das 66 combinações originais.

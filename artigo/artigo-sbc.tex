@@ -80,7 +80,7 @@ A versão OpenACC conserva a entrada e os intermediários no dispositivo entre o
 
 A campanha usa quatro imagens sintéticas quadradas de lados 128, 512, 1024 e 2048 pixels. Cada uma contém três círculos com posição e raio redimensionados a partir da imagem base de \(128\times128\). A quinta entrada é uma fatia axial de \(512\times512\) da LUNA16, extraída de um volume tomográfico e convertida para PGM por mapeamento linear de \(-1000\) a \(+400\) unidades Hounsfield \cite{luna16dados}.
 
-O piloto de detecção usou 14 fatias de sete séries, com uma fatia anotada e uma de comparação por série. Entre 66 combinações testadas, \(\sigma=\{3,4,5,7,9\}\) com limiar \(70\) associou quatro de quatro referências no ajuste e uma de três na verificação, usando tolerância de 5\,mm. Na verificação, os candidatos sem correspondência passaram de 245 para 304. A campanha manteve os parâmetros padrão.
+O piloto de detecção usou 14 fatias de sete séries, com uma fatia anotada e uma de comparação por série. Entre 66 combinações testadas, \(\sigma=\{3,4,5,7,9\}\) com limiar \(70\) associou quatro de quatro referências no ajuste e uma de três na verificação, usando tolerância de 5\,mm. Nas séries de verificação, a configuração padrão associou zero de três referências e teve 245 candidatos sem correspondência. A selecionada associou uma de três e teve 304 sem correspondência. O piloto usou a implementação anterior à otimização. A campanha de desempenho fixou a configuração padrão nas duas versões.
 
 \subsection{Ambiente e protocolo experimental}
 
@@ -141,11 +141,10 @@ Para \(2048\times2048\), aumentar de cinco para dez processos reduziu a média e
 
 A métrica de Karp--Flatt é sensível aos custos paralelos e aos tempos usados no seu cálculo. Na entrada de \(128\times128\), a fração experimental subiu de 20,93\% em dois processos para 75,79\% em dez. No maior tamanho, ela passou de 6,79\% a 11,61\% nos mesmos extremos. Na fatia LUNA16, o aumento de 11,00\% em cinco processos para 69,43\% em dez acompanha a dispersão dos tempos nessa configuração. As dez observações de cada caso foram preservadas no cálculo das médias e dos intervalos.
 
-\newpage
 \section{Conclusões}
 \label{sec:conclusoes}
 
-A combinação da Gaussiana separável com a divisão por linhas em MPI reduziu o tempo médio do LoG em todas as entradas nas melhores configurações observadas. O maior ganho foi de \(4{,}89\times\) na sintética de \(2048\times2048\). Na fatia LUNA16, cinco processos alcançaram \(3{,}47\times\) e média de \(29{,}21\) ms. O resultado caracteriza o custo de uma etapa de geração de candidatos em tomografias.
+As versões sequencial e MPI da campanha usaram a mesma Gaussiana separável. Em cada entrada, pelo menos uma configuração MPI apresentou média inferior à do sequencial. O maior \textit{speedup} observado, calculado sobre as médias e com a distribuição inicial fora da medição, foi de \(4{,}89\times\) na sintética de \(2048\times2048\). Na fatia LUNA16, cinco processos alcançaram \(3{,}47\times\) e média de \(29{,}21\) ms. O resultado caracteriza o custo de uma etapa de geração de candidatos em tomografias.
 
 A campanha de desempenho cobre uma fatia real em um único ambiente de CPU. A avaliação dos parâmetros de detecção requer mais séries. Trabalhos futuros podem ampliar as entradas reais, medir separadamente comunicação e detecção e avaliar o OpenACC em GPU com o mesmo protocolo.
 

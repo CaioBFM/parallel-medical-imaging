@@ -42,6 +42,21 @@ o arquivo e distribui a imagem aos demais. A leitura e a distribuição inicial
 ocorrem antes da medição do tempo. Sem argumento, cada versão usa a imagem
 sintética de 128 × 128.
 
+## Teste curto de equivalência em CPU
+
+Com Python 3, GCC com OpenACC e um ambiente MPI no `PATH`, execute:
+
+```bash
+python3 tests/equivalencia.py
+```
+
+O teste compila em uma pasta temporária com `-O2 -ffp-contract=off` e compara bit a bit
+os sete mapas LoG e os campos dos candidatos. Usa imagens retangulares de 79 × 61
+com quatro processos e de 17 × 3 com cinco processos. Os casos cobrem divisão com
+resto e processos sem linhas. O OpenACC é forçado a executar em CPU.
+Use `CXX`, `MPICXX` e `MPIEXEC` para indicar outras ferramentas compatíveis e
+`MPIEXEC_FLAGS` para passar opções ao lançador.
+
 ## Implementação do filtro
 
 A suavização gaussiana usa dois passes unidimensionais, horizontal e vertical,
@@ -110,7 +125,7 @@ python scripts/benchmark.py --saida ../resultados-campanha-cpu --bin-dir $build 
 ### O que fizemos
 
 - [x] **Checkpoints 1 a 8.** O planejamento inicial registrava essas etapas como concluídas. O repositório já tinha versões sequencial, MPI e OpenACC para imagens sintéticas.
-- [x] **Checkpoint 9 — Imagens reais.** Selecionamos a LUNA16, integramos a leitura de PGM P2 nas três versões e conferimos a equivalência das saídas na fatia piloto. Avaliamos 66 combinações de sigmas e limiar em 14 fatias de sete séries e geramos três comparativos visuais. Os valores padrão foram mantidos após a verificação em séries reservadas.
+- [x] **Checkpoint 9 — Imagens reais.** Selecionamos a LUNA16, integramos a leitura de PGM P2 nas três versões e conferimos a equivalência das saídas na fatia piloto. Avaliamos 66 combinações de sigmas e limiar em 14 fatias de sete séries e geramos três comparativos visuais. Os valores padrão foram mantidos na campanha de desempenho. Os resultados da verificação reservada e os limites de reprodução estão descritos no [registro do piloto](experimentos/luna16-caso-piloto.md#calibração-histórica).
 - [x] **Checkpoint 10 — Revisão e otimização.** Aplicamos a Gaussiana separável, reduzimos a comunicação MPI e mantivemos os intermediários do OpenACC no dispositivo entre escalas. Comparamos os tempos antes e depois e verificamos os sete mapas LoG da fatia piloto entre sequencial, MPI e OpenACC em CPU.
 - [x] **Checkpoint 11 — Metodologia experimental.** Definimos a campanha em CPU com sequencial e MPI, fixamos entradas, opções de compilação e afinidade e validamos a matriz de medição. O script registra os tempos brutos e os metadados do ambiente.
 - [x] **Checkpoint 12 — Execução da campanha.** Coletamos e conferimos 300 medições em CPU, com dez repetições independentes por combinação de entrada e configuração.

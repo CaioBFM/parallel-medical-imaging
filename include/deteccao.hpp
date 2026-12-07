@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <vector>
 
 inline constexpr float limiarLoG = 80.0f;
@@ -14,10 +15,9 @@ struct Candidato {
 
 
 // Compara o pixel com seus vizinhos espaciais e nas escalas próximas.
-// Retorna verdadeiro se a amostra for estritamente maior que as amostras
-// vizinhas nas posições próximas e nas escalas adjacentes (vizinhança 3D).
+// O máximo deve ser estrito nas posições e escalas vizinhas.
 inline bool ehMaximoLocal(
-    const vector<vector<float>> &respostas,
+    const std::vector<std::vector<float>> &respostas,
     int largura,
     int escala,
     int x,
@@ -53,17 +53,15 @@ inline bool ehMaximoLocal(
 }
 
 // Seleciona máximos locais cuja resposta ultrapassa o limiar.
-// Filtra respostas acima do limiar e registra as que são máximos locais,
-// associando cada posição ao sigma correspondente.
-inline vector<Candidato> detectarCandidatos(
-    const vector<vector<float>> &respostas,
-    const vector<float> &sigmas,
+inline std::vector<Candidato> detectarCandidatos(
+    const std::vector<std::vector<float>> &respostas,
+    const std::vector<float> &sigmas,
     int largura,
     int altura,
     float limiar) {
-    vector<Candidato> candidatos;
+    std::vector<Candidato> candidatos;
 
-    for (size_t escala = 0; escala < respostas.size(); ++escala) {
+    for (std::size_t escala = 0; escala < respostas.size(); ++escala) {
         for (int y = 0; y < altura; ++y) {
             for (int x = 0; x < largura; ++x) {
                 float valorAtual = respostas[escala][y * largura + x];

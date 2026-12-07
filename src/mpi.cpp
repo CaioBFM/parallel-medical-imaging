@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <exception>
 #include <iostream>
 #include <mpi.h>
 #include <vector>
@@ -14,6 +15,7 @@ vector<vector<float>> aplicarLoGMultiescala(const vector<float> &imagem,
                                             const vector<float> &sigmas) {
     vector<int> quantidades(nprocessos);
     vector<int> deslocamentos(nprocessos);
+    // Os primeiros ranks recebem uma linha extra quando a divisão tem resto.
     const int linhasBase = altura / nprocessos;
     const int resto = altura % nprocessos;
     for (int i = 0; i < nprocessos; ++i) {
@@ -29,7 +31,6 @@ vector<vector<float>> aplicarLoGMultiescala(const vector<float> &imagem,
     }
 
     for (float sigma : sigmas) {
-        // Cada processo recalcula a pequena faixa vizinha usando a imagem já distribuída.
         const auto local = calcularLoGFaixa(imagem, largura, altura, sigma, inicio, fim);
         float *resultado = nullptr;
         if (rank == 0) {
